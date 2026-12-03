@@ -1,28 +1,32 @@
-/* =====================================================================
-   CSS DOS JOGOS (Tempo e Quantidade usam este mesmo arquivo)
-   Só controla a APARÊNCIA. O funcionamento fica no tempo.js / quantidade.js.
-
-   COMO LER O CSS:   seletor { propriedade: valor; }
-   - seletor: QUEM recebe o estilo
-       img         = todas as imagens          #opcoes = elemento com id="opcoes"
-       button      = todos os botões           #opcoes button = botões DENTRO de #opcoes
-       ::after     = um "elemento invisível" criado pelo CSS (usado no "OU")
-   ===================================================================== */
-
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap');
 
-/* A UNIDADE "u": 1u = 1px numa tela 1920x1080 (igual ao Figma) e encolhe
-   junto com a janela. Exemplo: calc(573 * var(--u)) = "573px do Figma". */
+/* @import (FONTE)
+Refere-se a: o tipo de letra do site.
+Serve para: baixar a fonte Montserrat (700 = negrito) da internet. */
+
 :root {
   --u: min(calc(100vw / 1920), calc(100vh / 1080));
 }
 
-/* Em telas estreitas (celular) a base passa a ser a largura de 1400px. */
+/* :root (VARIÁVEL --u)
+Refere-se a: uma "régua" do site, a única variável. Todos os tamanhos do jogo.css são múltiplos dela.
+Mantém o desenho do Figma (1920x1080) na mesma proporção em qualquer tamanho de janela, sem estourar a tela (barra de rolagem, rodapé sumindo, cartões cortados) em telas menores e sem ficar pequeno e perdido em telas maiores. Com px fixo, 573px seria sempre 573px, em qualquer tela.
+- :root -> lugar onde se guardam variáveis
+- 100vw / 1920 -> largura da janela dividida por 1920 (vw = 1% da largura da janela)
+- 100vh / 1080 -> altura da janela dividida por 1080 (vh = 1% da altura da janela)
+- min(...) -> escolhe o menor dos dois, para o layout caber na largura E na altura
+- --u -> numa tela 1920x1080, 1u = 1px. Numa tela com metade do tamanho, 1u = 0,5px. --u é uma variável que converte as medidas do Figma em tamanhos que acompanham a janela.
+Uso: calc(573 * var(--u)) = "573 vezes a régua" */
+
 @media (max-width: 900px) {
   :root {
     --u: calc(100vw / 1400);
   }
 }
+
+/* @media (max-width: 900px) (CELULAR)
+Refere-se a: telas com até 900px de largura.
+No celular em pé, a tela é estreita e alta. Com o min(), a régua seria calculada pela largura dividida por 1920 e tudo ficaria minúsculo. Aqui a base passa a ser 1400: os dois cartões e o espaço entre eles somam cerca de 1270u, então cabem na largura do celular e ficam maiores. A altura não limita, porque no celular a página pode rolar. */
 
 * {
   margin: 0;
@@ -30,13 +34,21 @@
   box-sizing: border-box;
 }
 
-/* Elementos com o atributo "hidden" somem de verdade. */
+/* * (RESET)
+Refere-se a: todos os elementos da página (* = tudo).
+- margin: 0 / padding: 0 -> tira os espaços automáticos
+- box-sizing: border-box -> o tamanho definido já inclui espaço interno e borda */
+
 [hidden] {
   display: none !important;
 }
 
-/* O body é a coluna central onde ficam todos os elementos da página,
-   um embaixo do outro. position: relative serve de base para o rodapé. */
+/* [hidden]
+Refere-se a: qualquer elemento com o atributo hidden.
+O JS usa esse atributo para esconder e mostrar números, "Próxima" e a tela final. Elementos que têm display: flex (como #nota e #voltar) ignorariam o hidden e continuariam aparecendo, porque o display deles vence o do navegador.
+- display: none -> o elemento some e não ocupa espaço
+- !important -> garante que esta regra vença qualquer outro display */
+
 body {
   position: relative;
   min-height: 100vh;
@@ -49,16 +61,28 @@ body {
   background: #152c1f;
 }
 
+/* body
+Refere-se a: a página inteira.
+- position: relative -> não move o body. Serve para o rodapé (position: absolute) usar o body como referência: o bottom: 16px dele significa "16px acima do fim do body"
+- min-height: 100vh -> o body tem no mínimo a altura da tela, mesmo com pouco conteúdo
+- display: flex + column -> empilha os itens um embaixo do outro
+- align-items: center -> centraliza os itens na horizontal
+- padding-top -> espaço interno no topo, entre a borda da tela e a logo
+- font-family / font-weight -> fonte Montserrat em negrito (sans-serif de reserva, se não carregar)
+- background -> cor de fundo (verde escuro) */
+
 img {
   display: block;
   width: calc(582 * var(--u));
   height: auto;
 }
 
-/* ---------- AS DUAS CURIOSIDADES ----------
-   #opcoes é uma grade de 2 colunas e 2 linhas:
-     linha 1: os dois botões (os cartões brancos)
-     linha 2: os dois <p> (tempo/número que aparece depois do clique) */
+/* img
+Refere-se a: a logo.
+- display: block -> a imagem passa a ocupar a linha inteira. Por padrão ela se comporta como texto e deixa um pequeno espaço vazio embaixo
+- width -> largura que acompanha a tela (usa --u)
+- height: auto -> a altura se ajusta sozinha para manter a proporção, sem deformar a imagem */
+
 #opcoes {
   position: relative;  /* base para o círculo "OU" */
   display: grid;
@@ -69,7 +93,16 @@ img {
   margin-top: calc(14 * var(--u));
 }
 
-/* O cartão branco com o texto da curiosidade */
+/* #opcoes
+Refere-se a: a caixa que guarda os 2 cartões e os 2 números.
+- position: relative -> não move a caixa. Serve para o círculo "OU" (position: absolute) usar esta caixa como referência: o left e o top dele são medidos a partir dela
+- display: grid -> organiza o que está dentro da caixa (os 2 botões e os 2 <p>) em linhas e colunas
+- grid-template-columns -> 2 colunas de 573u (cartão A e cartão B)
+- grid-template-rows -> 2 linhas: 565u para os cartões e 60u para os números que aparecem embaixo
+- column-gap -> espaço entre os dois cartões
+- row-gap -> espaço entre o cartão e o número embaixo dele
+- margin-top -> espaço entre a logo e a caixa */
+
 #opcoes button {
   padding: calc(40 * var(--u));
   background: #ffffff;
@@ -82,17 +115,36 @@ img {
   cursor: pointer;
 }
 
-/* Hover só enquanto o botão ainda pode ser clicado */
+/* #opcoes button
+Refere-se a: os cartões brancos com as curiosidades.
+- padding -> espaço entre a borda do cartão e o texto
+- background / color -> fundo branco e texto escuro
+- border: none -> tira a borda cinza que o navegador coloca em botões
+- border-radius -> cantos bem arredondados
+- font: inherit -> usa a mesma fonte do resto do site. Botões não herdam a fonte sozinhos e usariam a do sistema
+- font-size: max(12px, ...) -> o texto acompanha a tela, mas o max() impede que fique menor que 12px e ilegível
+- line-height -> espaço entre as linhas do texto
+- cursor: pointer -> o cursor vira mãozinha, indicando que dá para clicar */
+
 #opcoes button:not(:disabled):hover {
   background: #d9d9d9;
   transform: scale(1.03);
 }
 
+/* #opcoes button:not(:disabled):hover
+Refere-se a: o cartão com o mouse em cima, mas só enquanto ainda pode ser clicado.
+O :not(:disabled) impede o efeito depois da resposta. Sem ele, o cartão continuaria reagindo ao mouse, como se desse para clicar de novo.
+- background -> fica cinza
+- transform: scale(1.03) -> cresce 3%, dando a sensação de que o cartão "responde" ao mouse */
+
 #opcoes button:disabled {
   cursor: default;
 }
 
-/* Cores colocadas pelo JS depois de revelar o valor */
+/* #opcoes button:disabled
+Refere-se a: o cartão depois de respondido (o JS trava os botões).
+- cursor: default -> o cursor volta ao normal, sem mãozinha, mostrando que não dá mais para clicar */
+
 #opcoes button.correta {
   background: #3ddc84;
 }
@@ -101,7 +153,12 @@ img {
   background: #ff5c5c;
 }
 
-/* O tempo / número embaixo de cada cartão */
+/* #opcoes button.correta / #opcoes button.errada
+Refere-se a: classes que o JS coloca no cartão ao revelar a resposta.
+- .correta -> fundo verde, no cartão com o maior valor
+- .errada -> fundo vermelho, no outro
+Essas regras vencem o fundo branco do cartão porque são mais específicas (têm a classe junto do seletor). */
+
 #opcoes p {
   text-align: center;
   color: #ffffff;
@@ -109,8 +166,13 @@ img {
   line-height: 1.2;
 }
 
-/* O círculo "OU" no meio: criado pelo CSS (não precisa existir no HTML).
-   A borda na cor do fundo dá o efeito de "recorte" nos cartões. */
+/* #opcoes p
+Refere-se a: o número/tempo que aparece embaixo de cada cartão (começa escondido e o JS mostra na revelação).
+- text-align: center -> centralizado embaixo do cartão
+- color -> branco, para aparecer sobre o fundo verde escuro
+- font-size: max(14px, ...) -> acompanha a tela, mas nunca menor que 14px
+- line-height -> espaço entre as linhas, caso o texto quebre */
+
 #opcoes::after {
   content: 'OU';
   position: absolute;
@@ -130,7 +192,20 @@ img {
   pointer-events: none;   /* o clique atravessa o círculo */
 }
 
-/* ---------- BOTÃO "PRÓXIMA" ---------- */
+/* #opcoes::after (CÍRCULO "OU")
+Refere-se a: um elemento extra criado pelo CSS (::after), que não existe no HTML.
+- content -> o texto que aparece dentro do círculo ("OU")
+- position: absolute -> tira o círculo da grade, para ele não ocupar uma coluna nem empurrar os cartões
+- left: 50% -> o canto esquerdo do círculo fica no meio da caixa #opcoes, exatamente entre os dois cartões
+- top: 282u -> o canto de cima fica na metade da altura dos cartões (565 / 2)
+- transform: translate(-50%, -50%) -> left e top posicionam o canto do círculo, não o centro. Este comando o puxa de volta metade da própria largura e altura, e assim o centro cai no ponto certo
+- width / height iguais + border-radius: 50% -> formam o círculo
+- border na cor do fundo -> a borda se mistura com o fundo da página e parece que o círculo "recorta" os cartões
+- background / color / font-size -> fundo branco, texto escuro e tamanho da letra
+- display: flex + align-items + justify-content -> centralizam o "OU" no meio do círculo
+- pointer-events: none -> o círculo cobre um pedaço dos cartões. Sem isso, ele bloquearia os cliques nessa área. Com isso, o clique passa por ele e chega ao cartão */
+
+
 #proxima {
   height: calc(74 * var(--u));
   margin-top: calc(8 * var(--u));
@@ -144,27 +219,30 @@ img {
   cursor: pointer;
 }
 
+/* #proxima
+Refere-se a: o botão "Próxima" (o JS o mostra depois da revelação).
+- height -> altura fixa do botão
+- margin-top -> espaço entre a área do quiz e o botão
+- padding: 0 ... -> espaço só nas laterais. A largura se ajusta ao texto e a altura fica por conta do height
+- background / color -> fundo branco e texto escuro
+- border: none -> tira a borda padrão do botão
+- border-radius -> cantos arredondados
+- font: inherit -> usa a fonte do site (botões usam a do sistema por padrão)
+- font-size: max(14px, ...) -> acompanha a tela, mas nunca menor que 14px
+- cursor: pointer -> mãozinha */
+
 #proxima:hover,
 #voltar:hover {
   background: #d9d9d9;
   transform: scale(1.06);
 }
 
-/* Mensagem de erro (só aparece se o perguntas.json não carregar).
-   :empty = "quando não tem nada escrito": some e não ocupa espaço. */
-#resultado {
-  margin-top: calc(20 * var(--u));
-  color: #ffffff;
-  font-size: max(14px, calc(24 * var(--u)));
-  text-align: center;
-}
+/* #proxima:hover, #voltar:hover
+Refere-se a: "Próxima" e "Voltar" com o mouse em cima.
+Os dois seletores separados por vírgula compartilham o mesmo estilo, evitando repetir o código.
+- background -> fica cinza
+- transform: scale(1.06) -> cresce 6% */
 
-#resultado:empty {
-  display: none;
-}
-
-/* ---------- TELA FINAL (pontuação) ---------- */
-/* Círculo branco com a nota (ex.: 5/5) */
 #nota {
   margin-top: calc(133 * var(--u));
   width: calc(218 * var(--u));
@@ -179,6 +257,15 @@ img {
   justify-content: center;
 }
 
+/* #nota
+Refere-se a: o círculo com a pontuação final (ex.: "4/5"), que começa escondido.
+- margin-top -> empurra o círculo para baixo, já que o quiz some e a tela final começa abaixo da logo
+- width / height iguais + border-radius: 50% -> formam o círculo
+- border -> contorno escuro
+- background / color -> fundo branco e texto escuro
+- font-size: max(16px, ...) -> acompanha a tela, mas nunca menor que 16px
+- display: flex + align-items + justify-content -> centralizam a nota no meio do círculo */
+
 #rotulo {
   margin-top: calc(18 * var(--u));
   color: #ffffff;
@@ -186,7 +273,14 @@ img {
   line-height: 1.2;
 }
 
-/* "Voltar" é um link (<a>) com aparência de botão */
+/* #rotulo
+Refere-se a: o texto "Pontuação", que aparece embaixo do círculo da nota.
+- margin-top -> espaço entre o círculo e o texto
+- color -> branco, para aparecer sobre o fundo verde escuro
+- font-size: max(16px, ...) -> acompanha a tela, mas nunca menor que 16px
+- line-height -> espaço entre as linhas */
+
+
 #voltar {
   margin-top: calc(131 * var(--u));
   width: calc(188 * var(--u));
@@ -201,7 +295,16 @@ img {
   font-size: max(14px, calc(40 * var(--u)));
 }
 
-/* ---------- RODAPÉ ---------- */
+/* #voltar
+Refere-se a: o botão "Voltar" da tela final. É um link <a> estilizado para parecer botão.
+- margin-top -> espaço entre o "Pontuação" e o botão
+- width / height -> tamanho fixo. Em um link comum, que se comporta como texto, esses valores seriam ignorados. O display: flex abaixo resolve isso
+- display: flex + align-items + justify-content -> faz o link ocupar uma caixa própria (aí width e height funcionam) e centraliza o texto no meio
+- background / color -> fundo branco e texto escuro
+- border-radius -> cantos arredondados
+- text-decoration: none -> tira o sublinhado que todo link tem
+- font-size: max(14px, ...) -> acompanha a tela, mas nunca menor que 14px */
+
 footer {
   position: absolute;
   bottom: 16px;
@@ -211,3 +314,11 @@ footer {
   font-size: 13.5px;
   text-align: center;
 }
+
+/* footer
+Refere-se a: o texto "Quiz desenvolvido por...".
+- position: absolute -> tira o rodapé da fila de elementos e o prende ao body (que tem position: relative), sem empurrar nem ser empurrado pelo conteúdo
+- bottom: 16px -> a borda de baixo do rodapé fica 16px acima do fim do body
+- left: 0 + right: 0 -> estica o rodapé de uma ponta à outra. Sem isso, ele teria só a largura do texto e ficaria colado à esquerda
+- color / font-size -> branco e tamanho fixo de 13,5px
+- text-align: center -> centraliza o texto dentro da largura esticada */

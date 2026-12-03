@@ -1,5 +1,8 @@
-/* Fonte Montserrat (alternativa gratuita à Gotham) */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap');
+
+/* @import (FONTE)
+Refere-se a: o tipo de letra do site.
+Serve para: baixar a fonte Montserrat (700 = negrito) da internet. */
 
 * {
   margin: 0;
@@ -7,7 +10,13 @@
   box-sizing: border-box;
 }
 
-/* O body agora faz o papel da antiga .tela: coluna centralizada na tela inteira */
+/* * (RESET)
+Refere-se a: todos os elementos da página (* = tudo).
+- margin: 0            -> tira o espaço externo automático
+- padding: 0           -> tira o espaço interno automático
+- box-sizing: border-box -> o tamanho definido já inclui espaço interno e borda */
+
+
 body {
   font-family: 'Montserrat', sans-serif;
   font-weight: 700;
@@ -22,8 +31,18 @@ body {
   padding: 24px 24px 64px; /* cima direita baixo esquerda */
 }
 
-/* ---------- LOGO ---------- */
-/* "body > img" = só a imagem que está direto dentro do body (a logo) */
+/* body
+Refere-se a: a página inteira.
+- font-family / font-weight -> fonte e negrito
+- background               -> cor de fundo (verde escuro)
+- position: relative       -> ponto de referência para o rodapé
+- min-height: 100vh        -> altura mínima = tela inteira
+- display: flex + flex-direction: column -> empilha os itens um embaixo do outro
+- align-items: center      -> centraliza na horizontal
+- justify-content: center  -> centraliza na vertical
+- gap                      -> espaço entre os itens
+- padding                  -> espaço interno (cima, laterais, baixo) */
+
 body > img {
   position: relative;
   bottom: 100px;
@@ -32,7 +51,14 @@ body > img {
   height: auto;
 }
 
-/* ---------- MENU ---------- */
+/* body > img (LOGO)
+Refere-se a: a imagem da logo (só a que está direto no body).
+- position: relative + bottom: 100px -> sobe a logo 100px
+- display: block   -> ocupa a linha toda, sem sobras embaixo
+- width            -> largura
+- height: auto     -> altura proporcional, sem distorcer */
+
+
 nav {
   position: relative;
   top: -34px;
@@ -41,7 +67,13 @@ nav {
   gap: 34px 44px;
 }
 
-/* "nav a" = os links (botões) dentro do menu */
+/* nav
+Refere-se a: a caixa do menu, que guarda os 4 botões.
+- position: relative + top: -34px -> sobe o menu um pouco
+- display: grid                   -> organiza em linhas e colunas
+- grid-template-columns: repeat(2, 230px) -> 2 colunas de 230px (vira 2x2)
+- gap: 34px 44px                  -> espaço entre linhas (34) e colunas (44) */
+
 nav a {
   height: 91px;
   background: #ffffff;
@@ -58,16 +90,38 @@ nav a {
   cursor: pointer;
 }
 
+/* nav a
+Refere-se a: cada botão do menu (Tempo, Quantidade, Streams, ?).
+- height                 -> altura do botão
+- background             -> fundo branco
+- border-radius          -> cantos arredondados
+- display: flex + column + center -> texto e ícone empilhados e centralizados
+- gap                    -> espaço entre texto e ícone
+- text-decoration: none  -> tira o sublinhado do link
+- color / font-size      -> cor e tamanho do texto
+- line-height: 1         -> altura da linha justa
+- cursor: pointer        -> cursor vira mãozinha */
+
 nav a:hover {
   background: #d9d9d9;     /* fundo mais escuro que o branco */
   transform: scale(1.06);  /* aumenta 6% */
 }
+
+/* nav a:hover
+Refere-se a: o botão quando o mouse está em cima.
+- background           -> fica cinza
+- transform: scale(1.06) -> cresce 6% */
 
 nav a img {
   width: 32px;
   height: 32px;
   object-fit: contain;
 }
+
+/* nav a img
+Refere-se a: os ícones dentro dos botões.
+- width / height         -> tamanho do ícone
+- object-fit: contain    -> a imagem cabe inteira, sem deformar */
 
 footer {
   position: absolute;
@@ -79,8 +133,20 @@ footer {
   text-align: center;
 }
 
+/* footer
+Refere-se a: o texto "Quiz desenvolvido por...".
+- position: absolute     -> posiciona em relação ao body, ignorando os outros elementos
+- bottom: 16px           -> 16px acima da borda de baixo
+- left: 0 + right: 0     -> estica de uma ponta à outra
+- color / font-size      -> cor e tamanho
+- text-align: center     -> texto centralizado */
+
 @media (max-width: 560px) {
   nav {
     grid-template-columns: minmax(0, 230px);
   }
 }
+
+/* @media (max-width: 560px) (CELULAR)
+Refere-se a: telas com até 560px de largura.
+Serve para: o menu vira 1 coluna só, em vez de 2. */

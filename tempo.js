@@ -1,50 +1,14 @@
-/* =====================================================================
-   JOGO "QUAL DUROU MAIS?"
+// CONST = variável que não muda, diferente de let.
 
-   Como o jogo funciona:
-   1. A partida tem 5 rodadas.
-   2. Em cada rodada aparecem 2 curiosidades sorteadas do perguntas.json.
-   3. O jogador clica na que acha que durou MAIS.
-   4. Depois de 1 segundo, os tempos aparecem: verde (certo) e vermelho (errado).
-   5. Nenhuma curiosidade se repete na mesma partida.
-   6. Depois da 5ª rodada aparece a pontuação (ex.: 5/5) e o botão "Voltar".
-
-   Organização do arquivo (de cima para baixo):
-   1) CONFIGURAÇÕES   -> valores que você pode mudar
-   2) ELEMENTOS       -> ligação entre o JS e o HTML
-   3) ESTADO          -> o que o jogo precisa "lembrar"
-   4) FUNÇÕES DE APOIO -> ferramentas pequenas
-   5) FLUXO DO JOGO   -> funções que fazem o jogo andar
-   6) INÍCIO          -> onde tudo começa
-
-   GLOSSÁRIO RÁPIDO:
-   - const = variável que NÃO muda      - let = variável que PODE mudar
-   - function = bloco de código com nome, que você "chama" quando precisar
-   - [ ] = lista                        - { } = objeto (pares "nome: valor")
-   - // = comentário de uma linha (texto que o computador ignora)
-   ===================================================================== */
-
-
-/* ---------------------------------------------------------------------
-   1) CONFIGURAÇÕES
-   --------------------------------------------------------------------- */
-
-// Nome do arquivo com as curiosidades (fica na mesma pasta do tempo.html).
 const ARQUIVO_PERGUNTAS = 'perguntas.json';
+// aqui ele faz uma const que le as informações do perguntas.json
 
-// Quantas rodadas tem cada partida.
 const TOTAL_RODADAS = 5;
+// quantidade de rodadas
 
-// Espera antes de mostrar a resposta. Em milissegundos: 1000 = 1 segundo.
 const ATRASO_REVELACAO = 1000;
+// atraso para mostrar a resposta (1 segundo)
 
-/* Lista de unidades de tempo. Cada uma tem:
-   - chave:    nome usado no perguntas.json (ex.: "anos")
-   - segundos: quantos segundos ela vale (para poder comparar)
-   - singular/plural: como escrever na tela ("1 ano" / "2 anos")
-   Regra adotada: 1 ano = 365 dias e 1 mês = 30 dias.
-   Tudo vira segundos porque "2 anos" e "44 dias" só podem ser
-   comparados se estiverem na mesma unidade. */
 const UNIDADES = [
   { chave: 'anos',     segundos: 365 * 24 * 3600, singular: 'ano',     plural: 'anos' },
   { chave: 'meses',    segundos: 30 * 24 * 3600,  singular: 'mês',     plural: 'meses' },
@@ -53,267 +17,396 @@ const UNIDADES = [
   { chave: 'minutos',  segundos: 60,              singular: 'minuto',  plural: 'minutos' },
   { chave: 'segundos', segundos: 1,               singular: 'segundo', plural: 'segundos' },
 ];
+// lista das unidades de tempo. cada uma tem: o nome usado no perguntas.json (chave), quanto vale em segundos, e como escrever no singular e no plural
+// tudo vira segundos porque "2 anos" e "44 dias" só dá para comparar na mesma unidade. regra: 1 ano = 365 dias e 1 mês = 30 dias
 
 
-/* ---------------------------------------------------------------------
-   2) ELEMENTOS DA PÁGINA
-   ---------------------------------------------------------------------
-   document.getElementById('x') procura no HTML o elemento com id="x".
-   O nome aqui precisa ser IDÊNTICO ao id do HTML, senão o jogo quebra. */
+// QUERY SELECTOR ALL = encontrar e selecionar todos os itens iguais do html
 
-// document.querySelectorAll('#opcoes button') procura TODOS os <button> que
-// estão dentro do elemento com id="opcoes" e devolve uma lista:
-// botoes[0] = A, botoes[1] = B.
 const botoes = document.querySelectorAll('#opcoes button');
+// procura os botões dentro do id = "opcoes"
+// guarda numa lista: botoes[0] = botão A, botoes[1] = botão B
 
-// Os 2 textos do tempo (os <p> dentro de #opcoes, embaixo de cada botão):
-// tempos[0] = A, tempos[1] = B.
-const tempos = document.querySelectorAll('#opcoes p');
+const numeros = document.querySelectorAll('#opcoes p');
+// os <p> dentro das #opcoes que ficam em baixo de cada botão
+// também é uma lista: numeros[0] = tempo do A, numeros[1] = tempo do B
 
-const resultado = document.getElementById('resultado');     // mensagens de erro
-const botaoProxima = document.getElementById('proxima');    // botão "Próxima"
 
-// A tela do quiz é o bloco #opcoes (mais o botão "Próxima").
-// A tela final são os 3 elementos abaixo, que ficam escondidos (hidden)
-// até o fim da partida. elemento.hidden = true esconde; = false mostra.
+// GET ELEMENT BY ID = procura uma mensagem específica de um HTML
+
+const botaoProxima = document.getElementById('proxima');  
+// procura o botão do id="próxima"
+
 const areaQuiz = document.getElementById('opcoes');
-const nota = document.getElementById('nota');       // círculo com "5/5"
-const rotulo = document.getElementById('rotulo');   // texto "Pontuação"
-const voltar = document.getElementById('voltar');   // link "Voltar"
+// cria uma const para procurar o id="opcoes". a areaQuiz é toda a tela do quiz armazenada no bloco #opcoes
+
+const nota = document.getElementById('nota'); 
+// no final, o que antes estava escondido fica aparecendo (elemento.hidden = false); mostra a pontuação
+
+const rotulo = document.getElementById('rotulo');
+// no final, o que antes estava escondido fica aparecendo (elemento.hidden = false); mostra o texto "Pontuação"
+
+const voltar = document.getElementById('voltar'); 
+// no final, o que antes estava escondido fica aparecendo (elemento.hidden = false); mostra o botão de "Voltar"
 
 
-/* ---------------------------------------------------------------------
-   3) ESTADO DO JOGO
-   ---------------------------------------------------------------------
-   Variáveis que mudam durante o jogo (por isso "let"). */
 
-let perguntas = [];      // todas as curiosidades lidas do JSON
-let fila = [];           // as 10 sorteadas da partida (2 por rodada)
-let rodadaAtual = 0;     // 0 = primeira rodada, 4 = última
-let acertos = 0;         // pontos do jogador
-let respondida = false;  // true = já clicou nesta rodada (true/false)
+// LET = variáveis que mudam durante o jogo
+
+let perguntas = [];
+// mostra os textos lidos e vai acumulando
+// começa vazia [] e é preenchida com as curiosidades do perguntas.json
+
+let fila = [];
+// os textos sorteados da partida (total de 10, 2 por rodada)
+
+let rodadaAtual = 0;
+// em qual rodada o jogador está. começa com 0 (primeira rodada) e vai até 4 (quinta rodada)
+
+let acertos = 0;
+// pontuação do usuário que vai contabilizando
+// começa em 0 e soma 1 a cada acerto
+
+let respondida = false;
+// se o cara clicar no botão, o respondida vira true.
+// serve para impedir que ele clique duas vezes na mesma rodada
 
 
-/* ---------------------------------------------------------------------
-   4) FUNÇÕES DE APOIO
-   --------------------------------------------------------------------- */
 
-/* totalEmSegundos
-   Recebe um item (ex.: { anos: 2, meses: 6 }) e devolve a duração em
-   segundos. Para cada unidade, multiplica a quantidade pelos segundos
-   dela e soma tudo. */
+// FUNCTION = bloco de código criado para receber um conjunto de instruções, executando uma tarefa ou calculando um valor. Pode ser nomeada e reutilizada.
+
+
+/* RESUMO DE CADA FUNÇÃO:
+
+1. totalEmSegundos(item)
+Recebe uma curiosidade (ex.: 2 anos e 6 meses) e devolve a duração dela em segundos, usando a lista UNIDADES.
+Existe porque "2 anos" e "44 dias" não podem ser comparados diretamente. Convertendo tudo para segundos, dá para saber qual é maior. Sem ela, o jogo não teria como decidir quem acertou.
+
+2. formatarTempo(item)
+Recebe uma curiosidade e devolve o tempo escrito por extenso para a tela. { anos: 2, meses: 6 } vira "2 anos e 6 meses".
+Existe para mostrar o tempo como uma pessoa escreveria: singular ou plural conforme o número, e "e" antes da última parte. Sem ela, apareceria algo como "anos: 2".
+
+3. embaralhar(lista)
+Recebe uma lista e devolve uma cópia dela em ordem aleatória, como embaralhar cartas. A lista original não é alterada.
+Existe para que cada partida tenha curiosidades e pares diferentes. Sem ela, todo jogo começaria igual.
+
+4. montarFila()
+Embaralha todas as curiosidades e separa as 10 primeiras (5 rodadas x 2 curiosidades). Esses 10 formam a "fila" da partida.
+Existe para sortear só o necessário, sem repetir curiosidade. Atenção: não há checagem de empate, então duas curiosidades do mesmo par podem ter a mesma duração. Nesse caso, qualquer clique acerta.
+
+5. pegarItensDaRodada()
+Devolve as 2 curiosidades da rodada atual, separando-as da fila. Rodada 0 usa as posições 0 e 1, rodada 1 usa 2 e 3, e assim por diante.
+Existe porque mostrarRodada() e escolher() precisam das mesmas 2 curiosidades. Sem ela, essa conta teria que ser repetida nas duas. Ela só entrega os dados, não escreve nada na tela.
+
+
+FUNÇÕES QUE FAZEM O JOGO ANDAR:
+
+6. iniciarPartida()
+Começa uma partida do zero: sorteia a fila, volta para a rodada 0, zera os acertos e manda mostrar a primeira rodada.
+Existe para deixar o jogo sempre em um estado inicial limpo. Sem ela, os acertos e a fila ficariam com valores de antes.
+
+7. mostrarRodada()
+Coloca as 2 curiosidades nos botões e deixa tudo pronto para o clique: destrava os botões, tira as cores da rodada anterior, esconde os tempos e esconde o botão "Próxima".
+Existe porque a tela é a mesma em todas as rodadas, e só o conteúdo muda. Sem ela, a rodada 2 apareceria com as cores e os tempos da rodada 1.
+
+8. escolher(indice)
+Roda quando o jogador clica em uma curiosidade (indice 0 = A, 1 = B). Trava os botões e confere se a clicada durou mais (comparando em segundos). Depois de 1 segundo, mostra os dois tempos, pinta o maior de verde e o outro de vermelho, soma o ponto se acertou e mostra o botão "Próxima".
+O travamento e a variável respondida evitam clique duplo, que contaria dois pontos na mesma rodada. O atraso de 1 segundo cria suspense antes da revelação.
+
+9. avancar()
+Roda quando o jogador clica em "Próxima". Se ainda não for a última rodada, passa para a próxima. Se for a última, chama a tela de pontuação.
+Existe porque o botão "Próxima" faz duas coisas diferentes dependendo de onde o jogo está. Sem ela, a rodada 6 tentaria buscar curiosidades que não existem.
+
+10. mostrarPontuacao()
+Esconde o quiz e o botão "Próxima" e mostra a tela final: a nota (ex.: "4/5"), o texto "Pontuação" e o botão "Voltar".
+Existe para encerrar a partida. Sem ela, o jogo acabaria sem mostrar o resultado.
+
+11. iniciar()
+É a primeira a rodar (última linha do arquivo). Carrega o perguntas.json, confere se há curiosidades suficientes (mínimo 10), liga os cliques dos botões e chama iniciarPartida().
+É async porque precisa esperar o arquivo chegar antes de continuar. Se o arquivo falhar ou tiver poucas curiosidades, ela para e mostra o erro no Console (F12), em vez de deixar o jogo quebrado na tela.
+
+*/
+
+
 function totalEmSegundos(item) {
-  // .reduce() percorre a lista UNIDADES somando os resultados.
   return UNIDADES.reduce((soma, unidade) => {
-    // item[unidade.chave] lê, por exemplo, item.anos.
-    // "|| 0" = "ou zero": se o item não tiver essa unidade, vale 0.
     const quantidade = item[unidade.chave] || 0;
     return soma + quantidade * unidade.segundos;
-  }, 0); // 0 = valor inicial da soma
+  }, 0);
 }
+// recebe uma curiosidade (ex.: { anos: 2, meses: 6 }) e devolve a duração dela em segundos
+// REDUCE = percorre a lista UNIDADES somando. para cada unidade, multiplica a quantidade pelos segundos dela
+// "|| 0" = "ou zero": se a curiosidade não tiver essa unidade, vale 0
 
-/* formatarTempo
-   Recebe um item e devolve o tempo escrito por extenso:
-   { anos: 2, meses: 6 } -> "2 anos e 6 meses"
-   { dias: 44 }          -> "44 dias" */
+
 function formatarTempo(item) {
   const partes = UNIDADES
-    // .filter() mantém só as unidades que o item tem.
     .filter((unidade) => item[unidade.chave])
-    // .map() transforma cada unidade em texto, ex.: "2 anos".
-    // `${ }` coloca valores dentro de um texto (template string).
-    // "condição ? A : B" = se a condição for verdadeira usa A, senão B
-    // (aqui escolhe entre singular e plural).
     .map((unidade) => {
       const quantidade = item[unidade.chave];
       const nome = quantidade === 1 ? unidade.singular : unidade.plural;
       return `${quantidade} ${nome}`;
     });
 
-  // Com 0 ou 1 parte, não precisa juntar nada.
   if (partes.length <= 1) return partes[0] || '';
 
-  // Com 2 ou mais: tudo menos o último separado por vírgula, depois " e " e o último.
   return partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
 }
+// recebe uma curiosidade e devolve o tempo escrito por extenso: { anos: 2, meses: 6 } vira "2 anos e 6 meses"
+// FILTER = mantém só as unidades que a curiosidade tem | MAP = transforma cada uma em texto, escolhendo singular ou plural
 
-/* embaralhar
-   Recebe uma lista e devolve uma CÓPIA em ordem aleatória
-   (a original não muda). */
+
 function embaralhar(lista) {
-  // [...lista] cria a cópia.
-  const copia = [...lista];
+	const copia = [...lista];
+	// [...lista] faz uma cópia da lista. assim a lista original não é mexida
 
-  // Percorre de trás para frente (i-- = diminui 1 a cada volta).
-  for (let i = copia.length - 1; i > 0; i--) {
-    // Sorteia um número inteiro de 0 até i.
-    // Math.random() = decimal entre 0 e 1; Math.floor() = arredonda para baixo.
-    const j = Math.floor(Math.random() * (i + 1));
+	for (let i = copia.length - 1; i > 0; i--) {
+	// FOR = repete o bloco várias vezes. aqui começa no último item e vai voltando um por um (i-- = diminui 1 a cada volta)
+	// o i é onde a carta sorteada vai ficar. o que está à direita dele já está pronto
 
-    // Troca de lugar os itens das posições i e j.
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
+		const j = Math.floor(Math.random() * (i + 1));
+		// sorteia uma posição aleatória entre as cartas que ainda faltam embaralhar
+		// MATH RANDOM = número decimal aleatório entre 0 e 1 | MATH FLOOR = arredonda para baixo
 
-  return copia;
+		[copia[i], copia[j]] = [copia[j], copia[i]];
+		// troca de lugar o item i com o item j (o sorteado)
+  	}
+
+  	return copia;
+  	// devolve a lista embaralhada
 }
 
-/* pegarItensDaRodada
-   Devolve as 2 curiosidades da rodada atual.
-   A fila tem 10 itens: rodada 0 usa as posições 0 e 1, rodada 1 usa
-   2 e 3, e assim por diante (rodadaAtual * 2 e o seguinte). */
+// a função embaralhar recebe uma lista e devolve uma cópia dela em ordem aleatória
+// serve para cada partida ter as curiosidades em ordem diferente
+
+
+function montarFila() {
+ 	return embaralhar(perguntas).slice(0, TOTAL_RODADAS * 2);
+ 	// embaralha as curiosidades e pega só as 10 primeiras (5 rodadas x 2)
+ 	// SLICE = copia uma parte da lista. aqui, do item 0 até antes do 10
+ 	// nenhuma curiosidade repete porque cada uma aparece uma vez só na lista
+}
+// a função montarFila sorteia as 10 curiosidades da partida
+// a fila fica de 2 em 2: 1ª e 2ª na rodada 1, 3ª e 4ª na rodada 2, e assim por diante
+
+
 function pegarItensDaRodada() {
-  return [fila[rodadaAtual * 2], fila[rodadaAtual * 2 + 1]];
+ 	return [fila[rodadaAtual * 2], fila[rodadaAtual * 2 + 1]];
+
 }
+// pega da fila as 2 curiosidades da rodada atual: a do botão A e a do botão B (cada uma com texto e número)
+// a fila tem 10 itens, de 2 em 2: rodada 0 usa as posições 0 e 1, rodada 1 usa 2 e 3, rodada 2 usa 4 e 5... (rodadaAtual x 2 e o seguinte)
+// só entrega as 2 para quem a chamou (mostrarRodada e escolher). não escreve nada na tela
 
 
-/* ---------------------------------------------------------------------
-   5) FLUXO DO JOGO
-   --------------------------------------------------------------------- */
-
-/* iniciarPartida
-   Começa uma partida do zero. */
 function iniciarPartida() {
-  // Mistura as curiosidades e pega as 10 primeiras (5 rodadas x 2).
-  // Como cada uma aparece uma vez só, nenhuma se repete.
-  fila = embaralhar(perguntas).slice(0, TOTAL_RODADAS * 2);
+	fila = montarFila();
+	// sorteia as 10 curiosidades da partida
 
-  rodadaAtual = 0;
-  acertos = 0;
+	rodadaAtual = 0;
+	acertos = 0;
+	// zera tudo: volta pra primeira rodada e pontuação 0
 
-  mostrarRodada();
+	mostrarRodada();
+	// chama a função que coloca as curiosidades na tela
 }
+// a função iniciarPartida começa uma partida do zero
+// só arruma tudo e chama as outras funções na ordem certa
 
-/* mostrarRodada
-   Coloca as 2 curiosidades na tela e deixa tudo pronto para o clique. */
+
 function mostrarRodada() {
-  const itens = pegarItensDaRodada();
-  respondida = false;
+	const itens = pegarItensDaRodada();
+	// pega as 2 curiosidades dessa rodada
 
-  // .forEach() repete o código para cada botão.
-  // "botao" = o botão da vez; "i" = posição dele (0 = A, 1 = B).
-  // "=>" é a forma curta de escrever uma função.
-  botoes.forEach((botao, i) => {
-    botao.textContent = itens[i].texto;   // escreve a curiosidade
-    botao.disabled = false;               // destrava o botão
+	respondida = false;
+	// libera para o jogador poder clicar de novo
+	
+	botoes.forEach((botao, i) => {
+	// FOR EACH = repete o código para cada item da lista. "botao" é o botão da vez e "i" é a posição dele (0 = A, 1 = B)
+	// a setinha => é só uma forma curta de escrever uma função
 
-    // Tira as cores (classes CSS) da rodada anterior.
-    botao.classList.remove('correta', 'errada');
+		botao.textContent = itens[i].texto;
+		// TEXT CONTENT = escreve o texto dentro do elemento. aqui escreve a curiosidade no botão. no html ele tá assim: <button></button>
 
-    tempos[i].textContent = '';  // limpa o tempo
-    tempos[i].hidden = true;     // esconde o tempo
-  });
+		botao.disabled = false;
+		// destrava o botão para ele poder ser clicado
 
-  resultado.textContent = '';  // apaga mensagens antigas
-  botaoProxima.hidden = true;  // esconde o "Próxima" até o jogador responder
+
+		botao.classList.remove('correta', 'errada');
+		// tira as cores (classes do CSS) da rodada anterior
+
+		numeros[i].textContent = '';
+		// apaga o tempo que aparece embaixo do botão na rodada anterior
+
+		numeros[i].hidden = true;
+		// esconde o tempo até o jogador responder
+
+		});
+
+	botaoProxima.hidden = true;
+	// esconde o botão "Próxima" até o jogador responder
 }
 
-/* escolher
-   Roda quando o jogador clica em uma curiosidade.
-   "indice" = posição do botão clicado (0 = A, 1 = B). */
+// a função mostrarRodada coloca as 2 curiosidades na tela e deixa tudo pronto para o clique
+
+
 function escolher(indice) {
-  // Se já respondeu, sai da função (evita clicar duas vezes).
-  if (respondida) return;
-  respondida = true;
+	if (respondida) return;
+	// se já respondeu, sai da função (RETURN = para tudo aqui). evita o clique duplo
 
-  // Trava os dois botões.
-  botoes.forEach((b) => (b.disabled = true));
+	respondida = true;
+	// marca que esta rodada já foi respondida
 
-  const itens = pegarItensDaRodada();
+	botoes.forEach((b) => (b.disabled = true));
+	// trava os dois botões
 
-  // Duração das duas curiosidades em segundos.
+	const itens = pegarItensDaRodada();
+	// pega as 2 curiosidades da rodada
+
   const totais = itens.map(totalEmSegundos);
+	// MAP = cria uma nova lista a partir de outra. aqui calcula a duração de cada curiosidade em segundos:      [duração do A, duração do B]
 
-  // Math.max() devolve o maior número; os "..." espalham a lista como
-  // valores separados.
-  const maior = Math.max(...totais);
+	const maior = Math.max(...totais);
+	// MATH MAX = devolve o maior tempo da lista. os "..." espalham a lista como valores separados
 
-  // Acertou se o total do botão clicado for o maior (true/false).
-  // Em caso de empate, conta como certo.
-  const acertou = totais[indice] === maior;
+	const acertou = totais[indice] === maior;
+	// acertou = true se o número do botão clicado for o maior, senão false
+	// (indice = qual botão foi clicado: 0 = A, 1 = B)
+  // se as duas durações forem iguais, as duas são "a maior": qualquer clique acerta
+	
+	setTimeout(() => {
+	// SET TIMEOUT = roda o código de dentro só DEPOIS de um tempo (em milissegundos)
 
-  // setTimeout(função, tempo): roda a função DEPOIS do tempo (em ms).
-  setTimeout(() => {
-    botoes.forEach((botao, i) => {
-      tempos[i].textContent = formatarTempo(itens[i]); // ex.: "43 anos"
-      tempos[i].hidden = false;                        // mostra o tempo
+		botoes.forEach((botao, i) => {
+			numeros[i].textContent = formatarTempo(itens[i]);
+			// escreve o tempo embaixo do botão, por extenso. ex.: "2 anos e 6 meses"
 
-      // O maior ganha a classe 'correta' (verde); o outro, 'errada' (vermelho).
-      botao.classList.add(totais[i] === maior ? 'correta' : 'errada');
-    });
+			numeros[i].hidden = false;
+			// mostra o tempo
 
-    // "+= 1" = soma 1.
-    if (acertou) acertos += 1;
+			botao.classList.add(totais[i] === maior ? 'correta' : 'errada');
+			// o maior ganha a classe 'correta' (verde) e o outro 'errada' (vermelho)
+			// o "? :" é um if curto: condição ? se verdadeiro : se falso
 
-    // Mostra o botão "Próxima".
-    botaoProxima.hidden = false;
-  }, ATRASO_REVELACAO);
+			});
+
+		if (acertou) acertos += 1;
+		// se acertou, soma 1 ponto (+= 1 significa "soma 1")
+
+		botaoProxima.hidden = false;
+		// mostra o botão "Próxima"
+
+		}, ATRASO_REVELACAO);
+		// o tempo de espera vem da const lá do topo (1 segundo)
 }
 
-/* avancar
-   Roda quando o jogador clica em "Próxima". */
+// a função escolher roda quando o jogador clica em uma curiosidade
+
+
 function avancar() {
-  // Na 5ª rodada (índice 4) não há próxima: mostra a pontuação.
-  if (rodadaAtual === TOTAL_RODADAS - 1) {
-    mostrarPontuacao();
-  } else {
-    rodadaAtual += 1;
-    mostrarRodada();
-  }
+	if (rodadaAtual === TOTAL_RODADAS - 1) {
+	// se está na última rodada (índice 4), não tem próxima
+
+		mostrarPontuacao();
+		// então mostra a pontuação final
+
+	} else {
+	// ELSE = "senão". se não for a última rodada:
+
+		rodadaAtual += 1;
+		// vai para a próxima rodada
+
+		mostrarRodada();
+		// e coloca as novas curiosidades na tela
+	}
 }
 
-/* mostrarPontuacao
-   Esconde o quiz e mostra a pontuação final. */
+// a função avancar roda quando o jogador clica em "Próxima"
+
+
 function mostrarPontuacao() {
-  nota.textContent = `${acertos}/${TOTAL_RODADAS}`; // ex.: "4/5"
-  areaQuiz.hidden = true;        // esconde as curiosidades
-  botaoProxima.hidden = true;    // esconde o "Próxima"
-  nota.hidden = false;           // mostra a nota, o "Pontuação" e o "Voltar"
-  rotulo.hidden = false;
-  voltar.hidden = false;
+	nota.textContent = `${acertos}/${TOTAL_RODADAS}`;
+	// escreve a nota no círculo. ex.: "4/5"
+	// as crases ` ` permitem colocar variáveis dentro do texto usando ${ }
+
+	areaQuiz.hidden = true;
+	// esconde as curiosidades
+
+	botaoProxima.hidden = true;
+	// esconde o botão "Próxima"
+
+	nota.hidden = false;
+	rotulo.hidden = false;
+	voltar.hidden = false;
+	// mostra a nota, o texto "Pontuação" e o botão "Voltar"
+
 }
 
+// a função mostrarPontuacao esconde o quiz e mostra a tela final
 
-/* ---------------------------------------------------------------------
-   6) INÍCIO DO JOGO
-   --------------------------------------------------------------------- */
 
-/* iniciar
-   Carrega o perguntas.json, liga os botões e começa a partida.
-   "async/await": a função espera o arquivo chegar antes de continuar. */
+
+// ASYNC = marca uma função assíncrona, ou seja: é funcional mesmo carregando demasiada informação, e permite executar tarefas demoradas sem travar a aplicação.
+
+// TRY = tenta rodar o bloco, se der erro ele pula pro catch ao em vez de travar.
+
+// IF = usado para tomar decisões, usando condições de verdadeiro ou falso. Se x for verdadeiro, tal coisa acontece.
+
+
 async function iniciar() {
-  // try/catch: tenta rodar o bloco; se der erro, pula para o catch
-  // em vez de travar.
-  try {
-    const resposta = await fetch(ARQUIVO_PERGUNTAS); // pede o arquivo
-    const dados = await resposta.json();             // converte o texto em dados do JS
+try {
+	// TRY = tenta rodar o bloco. se alguma linha der erro, pula direto para o catch
 
-    // As curiosidades estão dentro da chave "tempo" do JSON.
-    perguntas = dados.tempo;
-  } catch (erro) {
-    // Cai aqui se o arquivo não existir ou se o HTML foi aberto com
-    // duplo clique (o navegador bloqueia assim).
-    resultado.textContent =
-      'Não consegui carregar perguntas.json. Abra o site por um servidor (ex.: Live Server do VS Code).';
-    console.error(erro); // mostra o erro técnico no Console (F12)
-    return; // para aqui; o jogo não começa
-  }
+		const resposta = await fetch(ARQUIVO_PERGUNTAS);
+		// FETCH = pede o arquivo perguntas.json. AWAIT = espera ele chegar antes de continuar
+		// resposta = o arquivo que chegou, ainda em formato de texto
 
-  // Precisa de pelo menos 10 curiosidades (5 rodadas x 2).
-  if (perguntas.length < TOTAL_RODADAS * 2) {
-    resultado.textContent = `Preciso de pelo menos ${TOTAL_RODADAS * 2} curiosidades no perguntas.json.`;
-    return;
-  }
+		const dados = await resposta.json();
+		// JSON() = lê o texto do arquivo e converte para um formato que o JavaScript consegue usar. também precisa esperar (await)
+		// dados = o conteúdo do arquivo já convertido
 
-  // addEventListener('click', função) = "quando clicarem aqui, rode isto".
-  // A seta () => evita que escolher(i) rode agora; ele só roda no clique.
-  botoes.forEach((botao, i) => botao.addEventListener('click', () => escolher(i)));
+		perguntas = dados.tempo;
+		// o arquivo tem várias listas, cada uma com um nome. ele escolhe a lista chamada "tempo" (as curiosidades deste jogo) e coloca ela na variável perguntas
 
-  // Aqui passamos "avancar" sem parênteses: entregamos a função para o
-  // navegador chamar no clique, em vez de chamá-la agora.
-  botaoProxima.addEventListener('click', avancar);
+	} catch (erro) {
+	// CATCH = roda só se der erro no try. o "erro" guarda a descrição do problema
+	// cai aqui se o arquivo não existir, se o nome estiver errado, se o json tiver erro (ex.: vírgula faltando) ou se o html foi aberto com duplo clique
 
-  iniciarPartida();
+		console.error(erro);
+		// mostra o erro técnico no Console (F12), pra você descobrir o que deu errado
+
+		return;
+		// RETURN = encerra a função iniciar. o jogo não começa, porque não há curiosidades carregadas
+
+	}
+
+	if (!perguntas || perguntas.length < TOTAL_RODADAS * 2) {
+	// o ! significa "não". se não existe lista de perguntas OU tem menos de 10 curiosidades (5 rodadas x 2)
+
+		console.error(`Preciso de pelo menos ${TOTAL_RODADAS * 2} curiosidades no perguntas.json.`);
+		// mostra o aviso no Console (F12), já que não há mais um espaço na tela para ele
+
+		return;
+		// e para por aqui
+
+	}
+
+	botoes.forEach((botao, i) => botao.addEventListener('click', () => escolher(i)));
+	// FOR EACH = repete para cada botão (A e B). o i é a posição dele: 0 = A, 1 = B
+	// ADD EVENT LISTENER = "quando acontecer isso, rode aquilo". aqui: quando clicarem no botão, roda escolher(i)
+	// o escolher(i) leva o i junto para saber QUAL botão foi clicado. sem isso, não seria possível saber se o usuário clicou no A ou no B e não conseguiria conferir se ele acertou
+	// o () => na frente é necessário porque o escolher(i) tem parênteses: sem ele, rodaria agora em vez de esperar o clique
+
+	botaoProxima.addEventListener('click', avancar);
+	// quando clicarem no "Próxima", roda avancar
+	// o navegador guarda a função e só a executa quando o jogador clicar. com parênteses, ela rodaria agora, antes de qualquer clique
+
+	iniciarPartida();
+	// com tudo pronto, começa a partida
+
 }
 
-// Esta linha liga tudo: chama iniciar() assim que o arquivo carrega.
+// a função iniciar carrega o perguntas.json, liga os botões e começa a partida
+
 iniciar();
+// esta linha liga tudo: chama a função iniciar() assim que o arquivo carrega
